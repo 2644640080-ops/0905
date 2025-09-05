@@ -1,0 +1,17 @@
+{
+  "name": "gomoku-online",
+  "version": "1.0.0",
+  "description": "五子棋在线对战游戏",
+  "main": "websocket-server.js",
+  "scripts": {
+    "start": "node websocket-server.js",
+    "dev": "node websocket-server.js"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "keywords": ["gomoku", "online", "game", "websocket"],
+  "author": "五子棋在线对战",
+  "license": "MIT"
+}

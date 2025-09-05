@@ -1,0 +1,10 @@
+name: gomoku-online
+services:
+  - type: web
+    name: gomoku-app
+    source:
+      type: git
+    env:
+      NODE_ENV: production
+      NEXT_PUBLIC_APP_URL: ${{ZEABUR_WEB_URL}}
+    port: 3000

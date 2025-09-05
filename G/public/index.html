@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋在线对战</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .board {
+            display: grid;
+            grid-template-columns: repeat(15, 30px);
+            gap: 1px;
+            background-color: #8B4513;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .cell {
+            width: 30px;
+            height: 30px;
+            background-color: #D2691E;
+            border: 1px solid #654321;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s;
+        }
+        .cell:hover {
+            background-color: #CD853F;
+        }
+        .stone {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid;
+        }
+        .black {
+            background-color: #000;
+            border-color: #333;
+        }
+        .white {
+            background-color: #fff;
+            border-color: #ccc;
+        }
+        .room-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 1px solid #e5e5e5;
+        }
+        .room-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div id="app">
+        <!-- 加载界面 -->
+        <div id="loading" class="flex items-center justify-center min-h-screen">
+            <div class="bg-white p-8 rounded-lg shadow-lg">
+                <div class="flex items-center space-x-3">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    <span class="text-lg font-medium text-gray-700">连接服务器中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置玩家名称 -->
+        <div id="setName" class="hidden flex items-center justify-center min-h-screen">
+            <div class="bg-white p-8 rounded-lg shadow-lg w-96">
+                <h1 class="text-2xl font-bold text-center text-gray-800 mb-6">五子棋在线对战</h1>
+                <form id="nameForm">
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">请输入您的昵称</label>
+                        <input type="text" id="playerName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="输入昵称" required maxlength="20">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors font-medium">开始游戏</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 主菜单 -->
+        <div id="mainMenu" class="hidden">
+            <div class="container mx-auto py-8 px-4">
+                <div class="text-center mb-8">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-4">五子棋在线对战</h1>
+                    <p class="text-lg text-gray-600">欢迎, <span id="welcomeName"></span>！选择游戏模式</p>
+                </div>
+                
+                <div class="flex justify-center space-x-8">
+                    <div class="bg-white rounded-lg shadow-lg p-8 w-80 hover:shadow-xl transition-shadow">
+                        <div class="text-center">
+                            <div class="text-6xl mb-4">👥</div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4">联机对战</h3>
+                            <p class="text-gray-600 mb-6">与全世界的玩家实时对战，体验竞技乐趣</p>
+                            <button id="onlineModeBtn" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors font-medium">开始联机</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow-lg p-8 w-80 hover:shadow-xl transition-shadow">
+                        <div class="text-center">
+                            <div class="text-6xl mb-4">🤖</div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4">单机AI</h3>
+                            <p class="text-gray-600 mb-6">与AI对手进行对战，无需网络连接</p>
+                            <button id="singleModeBtn" class="w-full bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 transition-colors font-medium">开始单机</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 游戏房间 -->
+        <div id="gameRoom" class="hidden">
+            <div class="container mx-auto py-4 px-4">
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <div class="flex justify-between items-center">
+                        <h1 class="text-2xl font-bold text-gray-800">五子棋对战</h1>
+                        <button id="leaveRoomBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">退出房间</button>
+                    </div>
+                </div>
+
+                <div class="grid lg:grid-cols-4 gap-6">
+                    <div class="lg:col-span-3">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div id="gameStatus" class="text-center mb-6">
+                                <p class="text-lg">等待玩家加入...</p>
+                            </div>
+                            <div class="flex justify-center">
+                                <div id="gameBoard" class="board">
+                                    <!-- 棋盘将在这里动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">玩家信息</h3>
+                            <div id="playersInfo" class="space-y-4">
+                                <!-- 玩家信息将在这里显示 -->
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">游戏状态</h3>
+                            <div id="gameInfo" class="space-y-2 text-sm">
+                                <!-- 游戏信息将在这里显示 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 房间列表 -->
+        <div id="roomList" class="hidden">
+            <div class="container mx-auto py-8 px-4">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800">游戏房间</h2>
+                    <div class="space-x-3">
+                        <button id="backToMainBtn" class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">返回主菜单</button>
+                        <button id="createRoomBtn" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">创建房间</button>
+                    </div>
+                </div>
+
+                <div id="roomsContainer" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <!-- 房间列表将在这里动态生成 -->
+                </div>
+
+                <div id="noRooms" class="text-center py-12 hidden">
+                    <p class="text-gray-500 text-lg">暂无房间，创建一个新房间开始游戏吧！</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 单人模式 -->
+        <div id="singlePlayerGame" class="hidden">
+            <div class="container mx-auto py-4 px-4">
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <div class="flex justify-between items-center">
+                        <h1 class="text-2xl font-bold text-gray-800">单机对战 vs AI</h1>
+                        <div class="space-x-3">
+                            <button id="backToMenuBtn" class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">返回主菜单</button>
+                            <button id="restartGameBtn" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">重新开始</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid lg:grid-cols-4 gap-6">
+                    <div class="lg:col-span-3">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div id="spGameStatus" class="text-center mb-6">
+                                <p class="text-lg">准备开始游戏...</p>
+                            </div>
+                            <div class="flex justify-center">
+                                <div id="spGameBoard" class="board">
+                                    <!-- 棋盘将在这里动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">玩家信息</h3>
+                            <div id="spPlayersInfo" class="space-y-4">
+                                <!-- 玩家信息将在这里显示 -->
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">游戏信息</h3>
+                            <div id="spGameInfo" class="space-y-2 text-sm">
+                                <!-- 游戏信息将在这里显示 -->
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">游戏规则</h3>
+                            <ul class="text-sm text-gray-600 space-y-2">
+                                <li>• 您是黑棋，先手</li>
+                                <li>• AI是白棋，后手</li>
+                                <li>• 连成五子获胜</li>
+                                <li>• 可横向、纵向、斜向</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 难度选择模态框 -->
+        <div id="difficultyModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white p-8 rounded-lg shadow-xl w-96">
+                <h3 class="text-2xl font-bold mb-6 text-center">选择AI难度</h3>
+                <div class="space-y-4">
+                    <button id="easyBtn" class="w-full px-6 py-4 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors font-medium text-lg">
+                        😊 简单 - 适合新手
+                    </button>
+                    <button id="mediumBtn" class="w-full px-6 py-4 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors font-medium text-lg">
+                        😐 中等 - 有一定挑战
+                    </button>
+                    <button id="hardBtn" class="w-full px-6 py-4 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium text-lg">
+                        😤 困难 - 高手对决
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 创建房间弹窗 -->
+        <div id="createRoomModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white p-6 rounded-lg shadow-xl w-96">
+                <h3 class="text-xl font-bold mb-4">创建新房间</h3>
+                <form id="createRoomForm">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-2">房间名称</label>
+                        <input type="text" id="roomName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="输入房间名称" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="isPrivate" class="mr-2">
+                            私人房间
+                        </label>
+                    </div>
+                    <div id="passwordField" class="mb-4 hidden">
+                        <label class="block text-sm font-medium mb-2">房间密码</label>
+                        <input type="password" id="roomPassword" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="输入房间密码">
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button type="button" id="cancelCreateRoom" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">取消</button>
+                        <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">创建</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 错误提示 -->
+        <div id="errorMessage" class="hidden fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-50">
+            <span id="errorText"></span>
+        </div>
+
+        <!-- 连接状态 -->
+        <div id="connectionStatus" class="hidden fixed top-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-sm z-50">
+            <div class="flex items-center space-x-2">
+                <div class="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                <span>已连接</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="gomoku-ai.js"></script>
+    <script src="single-player.js"></script>
+    <script src="game-websocket.js"></script>
+</body>
+</html>
